@@ -78,6 +78,12 @@ module.exports = {
 		if (!firstPic)
 			return message.reply(body);
 		try {
+			const first = targets.find(t => t.id && infoMap[t.id] && infoMap[t.id].thumbSrc === firstPic);
+			const who = first && infoMap[first.id];
+			const hd = await require("../src/hdpic").hdProfilePicture(String((who && who.id) || (first && first.id) || ""), [firstPic], (who && who.username) || "").catch(() => null);
+			if (hd && hd.buffer) {
+				return message.reply({ body, attachment: { buffer: hd.buffer, fileName: `profile_hd.${hd.ext}` }, textFirst: true });
+			}
 			const stream = await getStreamFromURL(firstPic);
 			return message.reply({ body, attachment: stream });
 		}

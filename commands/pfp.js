@@ -32,10 +32,9 @@ module.exports = {
 
 		const name = (profile && (profile.name || profile.username)) || target.id;
 		// Prefer the HD picture; fall back to the plain URL if nothing downloads.
-		const hd = await hdProfilePicture(String(profile.userID || target.id), [picture]).catch(() => null);
+		const hd = await hdProfilePicture(String(profile.userID || target.id), [picture], profile.username || "").catch(() => null);
 		if (hd && hd.buffer) {
-			const quality = hd.width ? ` • ${hd.width}x${hd.height}` : "";
-			return message.reply({ attachment: { buffer: hd.buffer, fileName: `profile_hd.${hd.ext}` }, body: `🖼️ ${name} (${target.id})${quality} HD`, textFirst: true });
+			return message.reply({ attachment: { buffer: hd.buffer, fileName: `profile_hd.${hd.ext}` }, body: `🖼️ ${name} (${target.id})`, textFirst: true });
 		}
 		await message.reply({ attachment: picture, body: `🖼️ ${name} (${target.id})`, textFirst: true });
 	}

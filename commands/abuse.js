@@ -34,7 +34,7 @@ module.exports = {
 		if (sub === "list") {
 			const rows = usersData.all().filter(u => u && u.abuse && u.abuse.warns > 0)
 				.sort((a, b) => b.abuse.warns - a.abuse.warns).slice(0, 25)
-				.map(u => `${u.name || u.userID} (${u.userID}): ${Math.min(u.abuse.warns, limit)}/${limit}${u.banned && u.banned.status ? " 🚫 banned" : ""}`);
+				.map(u => `${u.name || u.userID} (${u.userID}): ${Math.min(u.abuse.warns, limit)}/${limit}${u.banned && u.banned.status ? " 🚫 blocked" : ""}`);
 			return message.reply(rows.length ? `⚠️ Warned users:\n${rows.join("\n")}` : "✅ Kew warn hoy nai.");
 		}
 
@@ -44,11 +44,12 @@ module.exports = {
 
 		if (sub === "reset" || sub === "unban") {
 			if (!u) return message.reply("User not found.");
-			usersData.update(id, { abuse: { warns: 0, last: null }, banned: { status: false, reason: null, date: null } });
+			usersData.update(id, { abuse: { warns: 0, last: null }, spam: { warns: 0, last: null }, banned: { status: false, reason: null, date: null } });
 			return message.reply(`✅ ${u.name || id} er warning clear + unban kora hoyeche.`);
 		}
 
 		const warns = u && u.abuse ? u.abuse.warns : 0;
-		return message.reply(`ℹ️ ${(u && u.name) || id}: ${Math.min(warns, limit)}/${limit} warning${u && u.banned && u.banned.status ? `\n🚫 Banned: ${u.banned.reason}` : ""}`);
+		const spamWarns = u && u.spam ? u.spam.warns : 0;
+		return message.reply(`ℹ️ ${(u && u.name) || id}: gali ${Math.min(warns, limit)}/${limit}, spam ${Math.min(spamWarns, limit)}/${limit} warning${u && u.banned && u.banned.status ? `\n🚫 Blocked: ${u.banned.reason}` : ""}`);
 	}
 };

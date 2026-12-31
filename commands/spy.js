@@ -10,7 +10,7 @@
 const axios = require("axios");
 const fs = require("fs");
 const path = require("path");
-const { bestPicture } = require("../src/hdpic");
+const { bestPicture, hdProfilePicture, androidHeaders } = require("../src/hdpic");
 const { resolveProfile, resolveUserTarget, isRateLimitError } = require("../src/utils");
 
 const IG_APP_ID = "936619743392459";
@@ -133,7 +133,7 @@ module.exports = {
 		for (const k of Object.keys(diag)) delete diag[k];
 		const COOKIE = botCookieHeader();
 		const webHeaders = Object.assign({ "User-Agent": UA, "X-IG-App-ID": IG_APP_ID, Accept: "*/*" }, COOKIE ? { Cookie: COOKIE, "X-CSRFToken": cookieValue("csrftoken") } : {});
-		const mobileHeaders = Object.assign({ "User-Agent": MOBILE_UA, "X-IG-App-ID": IG_APP_ID, Accept: "*/*" }, COOKIE ? { Cookie: COOKIE } : {});
+		const mobileHeaders = COOKIE ? androidHeaders() : Object.assign({ "User-Agent": MOBILE_UA, "X-IG-App-ID": IG_APP_ID, Accept: "*/*" });
 		diag.cookies = COOKIE.includes("sessionid=") ? "found" : "missing";
 
 		const cached = readCache(userID);
@@ -222,6 +222,11 @@ module.exports = {
 				profile.profilePicture
 			);
 			best = await bestPicture(candidates);
+			if (!best || best.width < 500) {
+				// still small: the shared HD resolver tries the app endpoint, the web endpoint and web_profile_info
+				const more = await hdProfilePicture(userID, [profile.profilePicture], profile.username || "").catch(() => null);
+				if (more && (!best || (more.width || 0) > (best.width || 0))) best = more;
+			}
 			if (best && best.width >= 500) {
 				writeCache(userID, { at: Date.now(), ext: best.ext, width: best.width, height: best.height, extra: ex }, best.buffer);
 			}
@@ -236,7 +241,7 @@ module.exports = {
 			const low = best.width && best.width < 500;
 			const note = low
 				? `\n⚠️ Instagram only gave ${quality}. cookies: ${diag.cookies}, private API: ${diag.private || "skipped"}${diag["private-web"] ? "/" + diag["private-web"] : ""}, web: ${diag.web || "skipped"}. Try again in a few minutes.`
-				: `\n🖼️ HD picture (${quality})`;
+				: "";
 			return message.reply({ body: body + note, attachment: { buffer: best.buffer, fileName: `profile_hd.${best.ext}` }, textFirst: true });
 		}
 		const pic = pick(candidates.find(Boolean));

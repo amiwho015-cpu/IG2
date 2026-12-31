@@ -11,28 +11,28 @@ function resolveTarget(args, event) {
 
 module.exports = {
 	config: {
-		name: "ban",
-		aliases: ["unban"],
+		name: "block",
+		aliases: ["unblock", "ban", "unban"],
 		author: "Neoaz 🐊",
 		category: "admin",
 		cooldown: 2,
 		role: 2,
 		noPrefix: true,
-		description: { en: "Ban or unban a user from using the bot" },
-		usage: { en: "{p}ban [userID] [reason] | {p}unban [userID]" }
+		description: { en: "Block or unblock a user from using the bot (ban / unban work too)" },
+		usage: { en: "{p}block [userID] [reason] | {p}unblock [userID]" }
 	},
 
 	onStart: async function ({ message, args, event, config, commandName, invokedAs, usersData }) {
 		const lang = config.language;
 		const { id, reason } = resolveTarget(args, event);
 		if (!id)
-			return message.reply("Provide a numeric user id, or reply to a user's message.");
+			return message.reply("❌ User er ID dao, nahole tar message e reply kore likho 😅");
 
 		usersData.ensure(id, { userID: id });
 
-		// Branch on the alias the user typed: commandName is always "ban", so an
-		// `unban` invocation must be recognised via invokedAs or it would re-ban.
-		if ((invokedAs || commandName) === "unban") {
+		// Branch on the alias the user typed: commandName is always "block", so an
+		// `unblock`/`unban` invocation must be recognised via invokedAs or it would re-block.
+		if (["unblock", "unban"].includes(String(invokedAs || commandName).toLowerCase())) {
 			usersData.update(id, { banned: { status: false, reason: null, date: null } });
 			return message.reply(t(lang, "unbanSuccess", id));
 		}
